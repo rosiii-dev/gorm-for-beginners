@@ -1,0 +1,11 @@
+services:
+  postgres:
+    image: docker.arvancloud.ir/postgres:16
+    container_name: postgres
+    environment:
+      POSTGRES_USER: devuser
+      POSTGRES_PASSWORD: devpass
+      POSTGRES_DB: demo
+    ports:
+      - "5432:5432"
+    command: ["postgres", "-c", "listen_addresses=*"]
