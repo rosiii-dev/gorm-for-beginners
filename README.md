@@ -16,6 +16,21 @@ install core GORM and PostgreSQL driver
 go get gorm.io/gorm
 go get -u ariga.io/atlas-provider-gorm
 go get gorm.io/driver/postgres
+go get gorm.io/gen@latest
+
+
+```
+
+install gorm cli to generate schema for Atlas (Atlas schema tool)
+
+```
+go install gorm.io/cli/gorm@latest
+```
+
+### Generate Query
+
+```
+go run gen.go
 ```
 
 ### Run the application

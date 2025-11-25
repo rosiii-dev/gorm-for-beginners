@@ -1,1 +1,25 @@
 src/gorm-demo
+# Go build artifacts
+/bin/
+/dist/
+/build/
+/tmp/
+/*.exe
+/*.out
+
+# Go work files
+go.work
+go.work.sum
+
+# Logs
+*.log
+
+# IDE/editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
