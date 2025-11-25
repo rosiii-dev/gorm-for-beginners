@@ -29,7 +29,13 @@ go run main.go
 ### Run tidy for dependencies
 
 clean /resolves module imports properly
+Run after define/use atlas
 
 ```
 Run tidy for dependencies
 ```
+
+## References
+
+- [Atlas auto migration with gorm standalone mode](https://atlasgo.io/guides/orms/gorm/standalone)
+- [Gorm Define Model](https://gorm.io/docs/models.html)
