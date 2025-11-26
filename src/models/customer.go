@@ -18,17 +18,34 @@ type Customer struct {
 	Email *string
 	// A pointer to time.Time, can be null
 	Birthday *time.Time
-	Country  string `gorm:"size:100"`
-	City     string `gorm:"size:100"`
-	Phone    string `gorm:"size:11"`
+	// One to one, Belong | Use pointer to set it nullable
+	AddressID *uint
+	Address   *Address `gorm:"constraint:OnUpdate:CASCADE,OnDelete:SET NULL;"`
+	// One to many, Has Many
+	CreditCard []CreditCard
+	// Many to many
+	Languages []Language `gorm:"many2many:user_languages;"`
 }
 
-// // https://gorm.io/docs/models.html
-// type Address struct {
-// 	Country string `gorm:"size:100"`
-// 	City    string `gorm:"size:100"`
-// 	Phone   string `gorm:"size:11"`
-// }
-// type Customer struct{
-// 	Address  Address `gorm:"embedded"`
-// }
+// One to one, belong to
+type Address struct {
+	gorm.Model
+	Country string `gorm:"size:100"`
+	City    string `gorm:"size:100"`
+	Phone   string `gorm:"size:11"`
+}
+
+// One to many, Has Many
+type CreditCard struct {
+	gorm.Model
+	Number     string
+	CustomerID uint
+	Customer   Customer
+}
+
+// Many to Many
+type Language struct {
+	gorm.Model
+	Name      string
+	Customers []*Customer `gorm:"many2many:user_languages;"`
+}

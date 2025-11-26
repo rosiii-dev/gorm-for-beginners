@@ -15,6 +15,9 @@ func main() {
 	// generate query code for model
 	g.ApplyBasic(
 		&models.Customer{},
+		&models.Address{},
+		&models.CreditCard{},
+		&models.Language{},
 	)
 
 	g.Execute()

@@ -16,34 +16,49 @@ import (
 )
 
 var (
-	Q        = new(Query)
-	Customer *customer
+	Q          = new(Query)
+	Address    *address
+	CreditCard *creditCard
+	Customer   *customer
+	Language   *language
 )
 
 func SetDefault(db *gorm.DB, opts ...gen.DOOption) {
 	*Q = *Use(db, opts...)
+	Address = &Q.Address
+	CreditCard = &Q.CreditCard
 	Customer = &Q.Customer
+	Language = &Q.Language
 }
 
 func Use(db *gorm.DB, opts ...gen.DOOption) *Query {
 	return &Query{
-		db:       db,
-		Customer: newCustomer(db, opts...),
+		db:         db,
+		Address:    newAddress(db, opts...),
+		CreditCard: newCreditCard(db, opts...),
+		Customer:   newCustomer(db, opts...),
+		Language:   newLanguage(db, opts...),
 	}
 }
 
 type Query struct {
 	db *gorm.DB
 
-	Customer customer
+	Address    address
+	CreditCard creditCard
+	Customer   customer
+	Language   language
 }
 
 func (q *Query) Available() bool { return q.db != nil }
 
 func (q *Query) clone(db *gorm.DB) *Query {
 	return &Query{
-		db:       db,
-		Customer: q.Customer.clone(db),
+		db:         db,
+		Address:    q.Address.clone(db),
+		CreditCard: q.CreditCard.clone(db),
+		Customer:   q.Customer.clone(db),
+		Language:   q.Language.clone(db),
 	}
 }
 
@@ -57,18 +72,27 @@ func (q *Query) WriteDB() *Query {
 
 func (q *Query) ReplaceDB(db *gorm.DB) *Query {
 	return &Query{
-		db:       db,
-		Customer: q.Customer.replaceDB(db),
+		db:         db,
+		Address:    q.Address.replaceDB(db),
+		CreditCard: q.CreditCard.replaceDB(db),
+		Customer:   q.Customer.replaceDB(db),
+		Language:   q.Language.replaceDB(db),
 	}
 }
 
 type queryCtx struct {
-	Customer ICustomerDo
+	Address    IAddressDo
+	CreditCard ICreditCardDo
+	Customer   ICustomerDo
+	Language   ILanguageDo
 }
 
 func (q *Query) WithContext(ctx context.Context) *queryCtx {
 	return &queryCtx{
-		Customer: q.Customer.WithContext(ctx),
+		Address:    q.Address.WithContext(ctx),
+		CreditCard: q.CreditCard.WithContext(ctx),
+		Customer:   q.Customer.WithContext(ctx),
+		Language:   q.Language.WithContext(ctx),
 	}
 }
 

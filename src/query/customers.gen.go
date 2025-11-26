@@ -35,9 +35,64 @@ func newCustomer(db *gorm.DB, opts ...gen.DOOption) customer {
 	_customer.FullName = field.NewString(tableName, "full_name")
 	_customer.Email = field.NewString(tableName, "email")
 	_customer.Birthday = field.NewTime(tableName, "birthday")
-	_customer.Country = field.NewString(tableName, "country")
-	_customer.City = field.NewString(tableName, "city")
-	_customer.Phone = field.NewString(tableName, "phone")
+	_customer.AddressID = field.NewUint(tableName, "address_id")
+	_customer.CreditCard = customerHasManyCreditCard{
+		db: db.Session(&gorm.Session{}),
+
+		RelationField: field.NewRelation("CreditCard", "models.CreditCard"),
+		Customer: struct {
+			field.RelationField
+			Address struct {
+				field.RelationField
+			}
+			CreditCard struct {
+				field.RelationField
+			}
+			Languages struct {
+				field.RelationField
+				Customers struct {
+					field.RelationField
+				}
+			}
+		}{
+			RelationField: field.NewRelation("CreditCard.Customer", "models.Customer"),
+			Address: struct {
+				field.RelationField
+			}{
+				RelationField: field.NewRelation("CreditCard.Customer.Address", "models.Address"),
+			},
+			CreditCard: struct {
+				field.RelationField
+			}{
+				RelationField: field.NewRelation("CreditCard.Customer.CreditCard", "models.CreditCard"),
+			},
+			Languages: struct {
+				field.RelationField
+				Customers struct {
+					field.RelationField
+				}
+			}{
+				RelationField: field.NewRelation("CreditCard.Customer.Languages", "models.Language"),
+				Customers: struct {
+					field.RelationField
+				}{
+					RelationField: field.NewRelation("CreditCard.Customer.Languages.Customers", "models.Customer"),
+				},
+			},
+		},
+	}
+
+	_customer.Address = customerBelongsToAddress{
+		db: db.Session(&gorm.Session{}),
+
+		RelationField: field.NewRelation("Address", "models.Address"),
+	}
+
+	_customer.Languages = customerManyToManyLanguages{
+		db: db.Session(&gorm.Session{}),
+
+		RelationField: field.NewRelation("Languages", "models.Language"),
+	}
 
 	_customer.fillFieldMap()
 
@@ -47,18 +102,21 @@ func newCustomer(db *gorm.DB, opts ...gen.DOOption) customer {
 type customer struct {
 	customerDo customerDo
 
-	ALL       field.Asterisk
-	ID        field.Uint
-	CreatedAt field.Time
-	UpdatedAt field.Time
-	DeletedAt field.Field
-	Username  field.String
-	FullName  field.String
-	Email     field.String
-	Birthday  field.Time
-	Country   field.String
-	City      field.String
-	Phone     field.String
+	ALL        field.Asterisk
+	ID         field.Uint
+	CreatedAt  field.Time
+	UpdatedAt  field.Time
+	DeletedAt  field.Field
+	Username   field.String
+	FullName   field.String
+	Email      field.String
+	Birthday   field.Time
+	AddressID  field.Uint
+	CreditCard customerHasManyCreditCard
+
+	Address customerBelongsToAddress
+
+	Languages customerManyToManyLanguages
 
 	fieldMap map[string]field.Expr
 }
@@ -83,9 +141,7 @@ func (c *customer) updateTableName(table string) *customer {
 	c.FullName = field.NewString(table, "full_name")
 	c.Email = field.NewString(table, "email")
 	c.Birthday = field.NewTime(table, "birthday")
-	c.Country = field.NewString(table, "country")
-	c.City = field.NewString(table, "city")
-	c.Phone = field.NewString(table, "phone")
+	c.AddressID = field.NewUint(table, "address_id")
 
 	c.fillFieldMap()
 
@@ -110,7 +166,7 @@ func (c *customer) GetFieldByName(fieldName string) (field.OrderExpr, bool) {
 }
 
 func (c *customer) fillFieldMap() {
-	c.fieldMap = make(map[string]field.Expr, 11)
+	c.fieldMap = make(map[string]field.Expr, 12)
 	c.fieldMap["id"] = c.ID
 	c.fieldMap["created_at"] = c.CreatedAt
 	c.fieldMap["updated_at"] = c.UpdatedAt
@@ -119,19 +175,286 @@ func (c *customer) fillFieldMap() {
 	c.fieldMap["full_name"] = c.FullName
 	c.fieldMap["email"] = c.Email
 	c.fieldMap["birthday"] = c.Birthday
-	c.fieldMap["country"] = c.Country
-	c.fieldMap["city"] = c.City
-	c.fieldMap["phone"] = c.Phone
+	c.fieldMap["address_id"] = c.AddressID
+
 }
 
 func (c customer) clone(db *gorm.DB) customer {
 	c.customerDo.ReplaceConnPool(db.Statement.ConnPool)
+	c.CreditCard.db = db.Session(&gorm.Session{Initialized: true})
+	c.CreditCard.db.Statement.ConnPool = db.Statement.ConnPool
+	c.Address.db = db.Session(&gorm.Session{Initialized: true})
+	c.Address.db.Statement.ConnPool = db.Statement.ConnPool
+	c.Languages.db = db.Session(&gorm.Session{Initialized: true})
+	c.Languages.db.Statement.ConnPool = db.Statement.ConnPool
 	return c
 }
 
 func (c customer) replaceDB(db *gorm.DB) customer {
 	c.customerDo.ReplaceDB(db)
+	c.CreditCard.db = db.Session(&gorm.Session{})
+	c.Address.db = db.Session(&gorm.Session{})
+	c.Languages.db = db.Session(&gorm.Session{})
 	return c
+}
+
+type customerHasManyCreditCard struct {
+	db *gorm.DB
+
+	field.RelationField
+
+	Customer struct {
+		field.RelationField
+		Address struct {
+			field.RelationField
+		}
+		CreditCard struct {
+			field.RelationField
+		}
+		Languages struct {
+			field.RelationField
+			Customers struct {
+				field.RelationField
+			}
+		}
+	}
+}
+
+func (a customerHasManyCreditCard) Where(conds ...field.Expr) *customerHasManyCreditCard {
+	if len(conds) == 0 {
+		return &a
+	}
+
+	exprs := make([]clause.Expression, 0, len(conds))
+	for _, cond := range conds {
+		exprs = append(exprs, cond.BeCond().(clause.Expression))
+	}
+	a.db = a.db.Clauses(clause.Where{Exprs: exprs})
+	return &a
+}
+
+func (a customerHasManyCreditCard) WithContext(ctx context.Context) *customerHasManyCreditCard {
+	a.db = a.db.WithContext(ctx)
+	return &a
+}
+
+func (a customerHasManyCreditCard) Session(session *gorm.Session) *customerHasManyCreditCard {
+	a.db = a.db.Session(session)
+	return &a
+}
+
+func (a customerHasManyCreditCard) Model(m *models.Customer) *customerHasManyCreditCardTx {
+	return &customerHasManyCreditCardTx{a.db.Model(m).Association(a.Name())}
+}
+
+func (a customerHasManyCreditCard) Unscoped() *customerHasManyCreditCard {
+	a.db = a.db.Unscoped()
+	return &a
+}
+
+type customerHasManyCreditCardTx struct{ tx *gorm.Association }
+
+func (a customerHasManyCreditCardTx) Find() (result []*models.CreditCard, err error) {
+	return result, a.tx.Find(&result)
+}
+
+func (a customerHasManyCreditCardTx) Append(values ...*models.CreditCard) (err error) {
+	targetValues := make([]interface{}, len(values))
+	for i, v := range values {
+		targetValues[i] = v
+	}
+	return a.tx.Append(targetValues...)
+}
+
+func (a customerHasManyCreditCardTx) Replace(values ...*models.CreditCard) (err error) {
+	targetValues := make([]interface{}, len(values))
+	for i, v := range values {
+		targetValues[i] = v
+	}
+	return a.tx.Replace(targetValues...)
+}
+
+func (a customerHasManyCreditCardTx) Delete(values ...*models.CreditCard) (err error) {
+	targetValues := make([]interface{}, len(values))
+	for i, v := range values {
+		targetValues[i] = v
+	}
+	return a.tx.Delete(targetValues...)
+}
+
+func (a customerHasManyCreditCardTx) Clear() error {
+	return a.tx.Clear()
+}
+
+func (a customerHasManyCreditCardTx) Count() int64 {
+	return a.tx.Count()
+}
+
+func (a customerHasManyCreditCardTx) Unscoped() *customerHasManyCreditCardTx {
+	a.tx = a.tx.Unscoped()
+	return &a
+}
+
+type customerBelongsToAddress struct {
+	db *gorm.DB
+
+	field.RelationField
+}
+
+func (a customerBelongsToAddress) Where(conds ...field.Expr) *customerBelongsToAddress {
+	if len(conds) == 0 {
+		return &a
+	}
+
+	exprs := make([]clause.Expression, 0, len(conds))
+	for _, cond := range conds {
+		exprs = append(exprs, cond.BeCond().(clause.Expression))
+	}
+	a.db = a.db.Clauses(clause.Where{Exprs: exprs})
+	return &a
+}
+
+func (a customerBelongsToAddress) WithContext(ctx context.Context) *customerBelongsToAddress {
+	a.db = a.db.WithContext(ctx)
+	return &a
+}
+
+func (a customerBelongsToAddress) Session(session *gorm.Session) *customerBelongsToAddress {
+	a.db = a.db.Session(session)
+	return &a
+}
+
+func (a customerBelongsToAddress) Model(m *models.Customer) *customerBelongsToAddressTx {
+	return &customerBelongsToAddressTx{a.db.Model(m).Association(a.Name())}
+}
+
+func (a customerBelongsToAddress) Unscoped() *customerBelongsToAddress {
+	a.db = a.db.Unscoped()
+	return &a
+}
+
+type customerBelongsToAddressTx struct{ tx *gorm.Association }
+
+func (a customerBelongsToAddressTx) Find() (result *models.Address, err error) {
+	return result, a.tx.Find(&result)
+}
+
+func (a customerBelongsToAddressTx) Append(values ...*models.Address) (err error) {
+	targetValues := make([]interface{}, len(values))
+	for i, v := range values {
+		targetValues[i] = v
+	}
+	return a.tx.Append(targetValues...)
+}
+
+func (a customerBelongsToAddressTx) Replace(values ...*models.Address) (err error) {
+	targetValues := make([]interface{}, len(values))
+	for i, v := range values {
+		targetValues[i] = v
+	}
+	return a.tx.Replace(targetValues...)
+}
+
+func (a customerBelongsToAddressTx) Delete(values ...*models.Address) (err error) {
+	targetValues := make([]interface{}, len(values))
+	for i, v := range values {
+		targetValues[i] = v
+	}
+	return a.tx.Delete(targetValues...)
+}
+
+func (a customerBelongsToAddressTx) Clear() error {
+	return a.tx.Clear()
+}
+
+func (a customerBelongsToAddressTx) Count() int64 {
+	return a.tx.Count()
+}
+
+func (a customerBelongsToAddressTx) Unscoped() *customerBelongsToAddressTx {
+	a.tx = a.tx.Unscoped()
+	return &a
+}
+
+type customerManyToManyLanguages struct {
+	db *gorm.DB
+
+	field.RelationField
+}
+
+func (a customerManyToManyLanguages) Where(conds ...field.Expr) *customerManyToManyLanguages {
+	if len(conds) == 0 {
+		return &a
+	}
+
+	exprs := make([]clause.Expression, 0, len(conds))
+	for _, cond := range conds {
+		exprs = append(exprs, cond.BeCond().(clause.Expression))
+	}
+	a.db = a.db.Clauses(clause.Where{Exprs: exprs})
+	return &a
+}
+
+func (a customerManyToManyLanguages) WithContext(ctx context.Context) *customerManyToManyLanguages {
+	a.db = a.db.WithContext(ctx)
+	return &a
+}
+
+func (a customerManyToManyLanguages) Session(session *gorm.Session) *customerManyToManyLanguages {
+	a.db = a.db.Session(session)
+	return &a
+}
+
+func (a customerManyToManyLanguages) Model(m *models.Customer) *customerManyToManyLanguagesTx {
+	return &customerManyToManyLanguagesTx{a.db.Model(m).Association(a.Name())}
+}
+
+func (a customerManyToManyLanguages) Unscoped() *customerManyToManyLanguages {
+	a.db = a.db.Unscoped()
+	return &a
+}
+
+type customerManyToManyLanguagesTx struct{ tx *gorm.Association }
+
+func (a customerManyToManyLanguagesTx) Find() (result []*models.Language, err error) {
+	return result, a.tx.Find(&result)
+}
+
+func (a customerManyToManyLanguagesTx) Append(values ...*models.Language) (err error) {
+	targetValues := make([]interface{}, len(values))
+	for i, v := range values {
+		targetValues[i] = v
+	}
+	return a.tx.Append(targetValues...)
+}
+
+func (a customerManyToManyLanguagesTx) Replace(values ...*models.Language) (err error) {
+	targetValues := make([]interface{}, len(values))
+	for i, v := range values {
+		targetValues[i] = v
+	}
+	return a.tx.Replace(targetValues...)
+}
+
+func (a customerManyToManyLanguagesTx) Delete(values ...*models.Language) (err error) {
+	targetValues := make([]interface{}, len(values))
+	for i, v := range values {
+		targetValues[i] = v
+	}
+	return a.tx.Delete(targetValues...)
+}
+
+func (a customerManyToManyLanguagesTx) Clear() error {
+	return a.tx.Clear()
+}
+
+func (a customerManyToManyLanguagesTx) Count() int64 {
+	return a.tx.Count()
+}
+
+func (a customerManyToManyLanguagesTx) Unscoped() *customerManyToManyLanguagesTx {
+	a.tx = a.tx.Unscoped()
+	return &a
 }
 
 type customerDo struct{ gen.DO }
