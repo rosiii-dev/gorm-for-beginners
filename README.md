@@ -54,3 +54,5 @@ Run tidy for dependencies
 
 - [Atlas auto migration with gorm standalone mode](https://atlasgo.io/guides/orms/gorm/standalone)
 - [Gorm Define Model](https://gorm.io/docs/models.html)
+- [Gorm Gen Query](https://gorm.io/gen/query.html)
+- [Gorm Relation](https://gorm.io/docs/belongs_to.html)

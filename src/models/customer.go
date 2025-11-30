@@ -49,3 +49,5 @@ type Language struct {
 	Name      string
 	Customers []*Customer `gorm:"many2many:user_languages;"`
 }
+
+//NOTE: m2m didn't delete relations

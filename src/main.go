@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"gorm-demo/query"
 
 	"gorm.io/driver/postgres"
@@ -26,15 +27,16 @@ func main() {
 	ctx := context.Background()
 	c := query.Customer
 
-	// Update Single column
-	/*
-		c.WithContext(ctx).Where(c.FullName.Eq("two Man")).Update(c.Email, "TwoMan@mail.com")
-	*/
-
-	// Update multiple column
-	/*
-		mail := "AMan@mail.com"
-		c.WithContext(ctx).Where(c.FullName.Eq("a Man")).Updates(models.Customer{Email: &mail, Username: "FirstMan"})
-	*/
+	customer, err := c.WithContext(ctx).Where(c.ID.Eq(28)).First()
+	if err != nil {
+		fmt.Print("ERRRR")
+	}
+	lang, err := c.Languages.Model(&customer).Find()
+	if err != nil {
+		fmt.Print("ERR")
+	}
+	for _, ln := range lang {
+		fmt.Println(ln.Name)
+	}
 
 }
