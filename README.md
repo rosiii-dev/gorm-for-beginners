@@ -1,58 +1,92 @@
-## Quick Start
+# Quick Start
 
-### Initial Go Module
+## 1. Initialize Go Module
 
-Creates go.mod; defines your module path
+Create a new Go module for your project:
 
 ```
 go mod init gorm-demo
 ```
 
-### Get GORM and driver packages
+## 2. Install Dependencies
 
-install core GORM and PostgreSQL driver
+### GORM + PostgreSQL Driver
+
+Core ORM + database driver:
 
 ```
 go get gorm.io/gorm
-go get -u ariga.io/atlas-provider-gorm
 go get gorm.io/driver/postgres
-go get gorm.io/gen@latest
-
-
 ```
 
-install gorm cli to generate schema for Atlas (Atlas schema tool)
+### Atlas GORM Provider
+
+Required when using Atlas with GORM models:
+
+```
+go get -u ariga.io/atlas-provider-gorm
+```
+
+### GORM Gen (query builder)
+
+Library for generating type‑safe queries:
+
+```
+go get gorm.io/gen@latest
+```
+
+### GORM CLI for Atlas Schema Generation
+
+This is **not GORM Gen** — it only generates the schema for Atlas:
 
 ```
 go install gorm.io/cli/gorm@latest
 ```
 
-### Generate Query
+---
+
+## 3. Generate GORM Gen Queries
+
+Creates the `query/` package based on your models:
 
 ```
 go run gen.go
 ```
 
-### Run the application
+---
 
-starts locally; connects DB and prints data
+## 4. Run the Application
+
+Starts your local app, connects to PostgreSQL, and executes your logic:
 
 ```
 go run main.go
 ```
 
-### Run tidy for dependencies
+---
 
-clean /resolves module imports properly
-Run after define/use atlas
+## 5. Clean Dependencies (recommended)
+
+After adding Atlas or updating packages, always run:
 
 ```
-Run tidy for dependencies
+go mod tidy
 ```
 
-## References
+This keeps imports clean and resolves version mismatches.
 
-- [Atlas auto migration with gorm standalone mode](https://atlasgo.io/guides/orms/gorm/standalone)
-- [Gorm Define Model](https://gorm.io/docs/models.html)
-- [Gorm Gen Query](https://gorm.io/gen/query.html)
-- [Gorm Relation](https://gorm.io/docs/belongs_to.html)
+---
+
+# References
+
+- Atlas + GORM (standalone mode)  
+  https://atlasgo.io/guides/orms/gorm/standalone
+
+- GORM Model Definition  
+  https://gorm.io/docs/models.html
+
+- GORM Gen Query Documentation  
+  https://gorm.io/gen/query.html
+
+- GORM Relations  
+  https://gorm.io/docs/belongs_to.html
